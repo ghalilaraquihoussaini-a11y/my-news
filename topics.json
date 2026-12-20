@@ -12,13 +12,17 @@
     {
       "id": "saint-michel",
       "name": "Saint-Michel",
-      "query": "Saint-Michel biscuiterie",
+      "query": "Saint-Michel biscuiterie -Mont",
       "lang": "fr",
       "country": "FR",
       "include": [],
       "exclude": [],
       "must": [
         "michel"
+      ],
+      "not": [
+        "mont saint michel",
+        "mere poulard"
       ]
     },
     {

@@ -46,6 +46,8 @@ const siteMatches = (domain, site) => {
   const s = site.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "").toLowerCase();
   return s && (domain === s || domain.endsWith("." + s));
 };
+const normText = (t) =>
+  t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim();
 export const normTitle = (t) =>
   t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\u0600-\u06ff]+/g, " ").trim().slice(0, 80);
 
@@ -144,9 +146,12 @@ export function merge(lists, t, now = Date.now(), maxAge = MAX_AGE_DAYS) {
   const seen = new Map();
   const exc = t.exclude || [];
   const inc = t.include || [];
-  const must = (t.must || []).map(normTitle).filter(Boolean); // mots obligatoires dans le titre ou le résumé
+  const must = (t.must || []).map(normText).filter(Boolean); // mots obligatoires dans le titre ou le résumé
+  const not = (t.not || []).map(normText).filter(Boolean); // mots interdits
   for (const it of lists.flat()) {
-    if (must.length && !must.some((w) => normTitle(it.title + " " + it.desc).includes(w))) continue;
+    const txt = normText(it.title + " " + it.desc);
+    if (must.length && !must.some((w) => txt.includes(w))) continue;
+    if (not.some((w) => txt.includes(w))) continue;
     if (!it.title || !it.url || isNaN(Date.parse(it.date))) continue;
     if (now - Date.parse(it.date) > maxAge * 864e5) continue;
     if (it.domain && exc.some((s) => siteMatches(it.domain, s))) continue;
