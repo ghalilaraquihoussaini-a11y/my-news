@@ -130,7 +130,7 @@ async function fetchGoogle(t) {
   const lang = t.lang || "fr";
   const country = t.country || "FR";
   const u = new URL("https://news.google.com/rss/search");
-  u.searchParams.set("q", buildQuery(t) + " when:3d");
+  u.searchParams.set("q", buildQuery(t) + (t.must ? " when:30d" : " when:3d"));
   u.searchParams.set("hl", lang);
   u.searchParams.set("gl", country);
   u.searchParams.set("ceid", `${country}:${lang}`);
@@ -140,7 +140,7 @@ async function fetchGoogle(t) {
 }
 
 // ---------- fusion ----------
-export function merge(lists, t, now = Date.now()) {
+export function merge(lists, t, now = Date.now(), maxAge = MAX_AGE_DAYS) {
   const seen = new Map();
   const exc = t.exclude || [];
   const inc = t.include || [];
@@ -148,7 +148,7 @@ export function merge(lists, t, now = Date.now()) {
   for (const it of lists.flat()) {
     if (must.length && !must.some((w) => normTitle(it.title + " " + it.desc).includes(w))) continue;
     if (!it.title || !it.url || isNaN(Date.parse(it.date))) continue;
-    if (now - Date.parse(it.date) > MAX_AGE_DAYS * 864e5) continue;
+    if (now - Date.parse(it.date) > maxAge * 864e5) continue;
     if (it.domain && exc.some((s) => siteMatches(it.domain, s))) continue;
     if (inc.length && it.domain && !inc.some((s) => siteMatches(it.domain, s))) continue;
     const k = normTitle(it.title);
@@ -165,7 +165,9 @@ async function main() {
   for (const t of cfg.topics) {
     const res = await Promise.allSettled([fetchBing(t), fetchGoogle(t)]);
     res.forEach((r, i) => r.status === "rejected" && console.warn(`[${t.name}] ${i ? "Google" : "Bing"}: ${r.reason}`));
-    const list = merge(res.filter((r) => r.status === "fulfilled").map((r) => r.value), t);
+    const lists = res.filter((r) => r.status === "fulfilled").map((r) => r.value);
+    let list = merge(lists, t);
+    if (list.length < 5) list = merge(lists, t, Date.now(), 45); // sujet rare : on remonte jusqu'à 45 jours
     const n = res.map((r) => (r.status === "fulfilled" ? r.value.length : "err"));
     console.log(`[${t.name}] ${list.length} articles (Bing ${n[0]}, Google ${n[1]}, photos ${list.filter((x) => x.image).length})`);
     out.topics.push({ id: t.id, name: t.name, items: list.map(({ via, ...x }) => x) });
