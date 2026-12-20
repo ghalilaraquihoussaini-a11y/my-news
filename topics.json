@@ -1,0 +1,15 @@
+{
+  "topics": [
+    { "id": "supply-agro", "name": "Supply chain agro", "query": "agroalimentaire (logistique OR \"supply chain\" OR usine OR approvisionnement)", "lang": "fr", "country": "FR", "include": [], "exclude": [] },
+    { "id": "saint-michel", "name": "Saint-Michel", "query": "\"biscuiterie Saint-Michel\" OR \"St Michel biscuits\" OR \"Saint Michel\" biscuits", "lang": "fr", "country": "FR", "include": [], "exclude": [] },
+    { "id": "ia-supply", "name": "IA & supply chain", "query": "(\"intelligence artificielle\" OR IA) (\"supply chain\" OR logistique OR SAP)", "lang": "fr", "country": "FR", "include": [], "exclude": [] },
+    { "id": "carriere", "name": "Carrière supply chain", "query": "\"supply chain\" (recrutement OR métier OR carrière OR salaire OR formation)", "lang": "fr", "country": "FR", "include": [], "exclude": [] },
+    { "id": "ia", "name": "IA", "query": "OpenAI OR Anthropic OR ChatGPT OR Claude OR Gemini OR \"intelligence artificielle\"", "lang": "fr", "country": "FR", "include": [], "exclude": [] },
+    { "id": "etrangers", "name": "Étrangers en France", "query": "\"titre de séjour\" OR naturalisation OR \"loi immigration\" OR \"étrangers en France\"", "lang": "fr", "country": "FR", "include": [], "exclude": [] },
+    { "id": "politique", "name": "Politique France", "query": "gouvernement OR \"Assemblée nationale\" OR \"Premier ministre\" OR Élysée", "lang": "fr", "country": "FR", "include": [], "exclude": [] },
+    { "id": "ce-qui-change", "name": "Ce qui change", "query": "\"ce qui change\" OR \"nouvelle loi\" OR \"dès aujourd'hui\" OR \"à partir du 1er\"", "lang": "fr", "country": "FR", "include": [], "exclude": [] },
+    { "id": "maroc", "name": "Maroc", "query": "Maroc (gouvernement OR loi OR \"ce qui change\" OR économie OR MRE)", "lang": "fr", "country": "MA", "include": [], "exclude": [] },
+    { "id": "cine-series", "name": "Films & séries", "query": "\"sorties cinéma\" OR \"nouvelle série\" OR \"nouveaux films\" OR \"bande-annonce\" OR Netflix", "lang": "fr", "country": "FR", "include": [], "exclude": [] },
+    { "id": "jeux", "name": "Jeux vidéo", "query": "\"jeux vidéo\" (sortie OR PS5 OR Xbox OR PC OR Switch)", "lang": "fr", "country": "FR", "include": [], "exclude": [] }
+  ]
+}

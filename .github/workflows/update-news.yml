@@ -1,0 +1,38 @@
+name: Mise à jour des news
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # toutes les 15 min (GitHub peut retarder de quelques minutes)
+  workflow_dispatch:          # lancé par le bouton "Mettre à jour" des réglages de l'appli
+  push:
+    branches: [main]
+    paths: [topics.json, scripts/**]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: news
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Collecter les news
+        run: node scripts/fetch-news.mjs
+      - name: Publier sur la branche "data" (un seul commit, l'historique ne grossit pas)
+        run: |
+          mkdir /tmp/out && cp data/news.json /tmp/out/news.json
+          cd /tmp/out
+          git init -q -b data
+          git config user.name "my-news-bot"
+          git config user.email "my-news-bot@users.noreply.github.com"
+          git add news.json
+          git commit -q -m "news $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" data
