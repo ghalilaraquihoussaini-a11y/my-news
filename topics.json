@@ -10,22 +10,6 @@
       "exclude": []
     },
     {
-      "id": "saint-michel",
-      "name": "Saint-Michel",
-      "query": "Saint-Michel biscuiterie -Mont",
-      "lang": "fr",
-      "country": "FR",
-      "include": [],
-      "exclude": [],
-      "must": [
-        "michel"
-      ],
-      "not": [
-        "mont saint michel",
-        "mere poulard"
-      ]
-    },
-    {
       "id": "ia-supply",
       "name": "IA & supply chain",
       "query": "(\"intelligence artificielle\" OR IA) (\"supply chain\" OR logistique OR SAP)",
