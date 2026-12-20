@@ -85,7 +85,7 @@ export function parseBing(xml) {
     };
   });
 }
-async function fetchBing(t) {
+async function fetchBingPage(t, first) {
   const mkt = `${t.lang || "fr"}-${t.country || "FR"}`;
   const u = new URL("https://www.bing.com/news/search");
   u.searchParams.set("q", buildQuery(t));
@@ -94,13 +94,17 @@ async function fetchBing(t) {
   u.searchParams.set("setlang", t.lang || "fr");
   u.searchParams.set("mkt", mkt);
   u.searchParams.set("cc", t.country || "FR");
-  u.searchParams.set("count", "50");
+  if (first > 1) u.searchParams.set("first", String(first));
   const r = await fetch(u, { headers: { "User-Agent": UA, "Accept-Language": mkt } });
   if (!r.ok) throw new Error("Bing " + r.status);
-  const txt = await r.text();
-  const out = parseBing(txt);
-  if (!out.length) console.warn(`[${t.name}] Bing: 0 article — ${r.headers.get("content-type")} — ${txt.slice(0, 300).replace(/\s+/g, " ")}`);
-  return out;
+  return parseBing(await r.text());
+}
+// Bing donne ~14 articles (avec photo) par page : on lit 3 pages.
+async function fetchBing(t) {
+  const pages = await Promise.allSettled([1, 15, 29].map((f) => fetchBingPage(t, f)));
+  const ok = pages.filter((p) => p.status === "fulfilled").map((p) => p.value);
+  if (!ok.length) throw pages[0].reason;
+  return ok.flat();
 }
 
 // ---------- Google News ----------
