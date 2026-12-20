@@ -96,7 +96,10 @@ async function fetchBing(t) {
   u.searchParams.set("cc", t.country || "FR");
   const r = await fetch(u, { headers: { "User-Agent": UA, "Accept-Language": mkt } });
   if (!r.ok) throw new Error("Bing " + r.status);
-  return parseBing(await r.text());
+  const txt = await r.text();
+  const out = parseBing(txt);
+  if (!out.length) console.warn(`[${t.name}] Bing: 0 article — ${r.headers.get("content-type")} — ${txt.slice(0, 300).replace(/\s+/g, " ")}`);
+  return out;
 }
 
 // ---------- Google News ----------
@@ -156,7 +159,8 @@ async function main() {
     const res = await Promise.allSettled([fetchBing(t), fetchGoogle(t)]);
     res.forEach((r, i) => r.status === "rejected" && console.warn(`[${t.name}] ${i ? "Google" : "Bing"}: ${r.reason}`));
     const list = merge(res.filter((r) => r.status === "fulfilled").map((r) => r.value), t);
-    console.log(`[${t.name}] ${list.length} articles`);
+    const n = res.map((r) => (r.status === "fulfilled" ? r.value.length : "err"));
+    console.log(`[${t.name}] ${list.length} articles (Bing ${n[0]}, Google ${n[1]}, photos ${list.filter((x) => x.image).length})`);
     out.topics.push({ id: t.id, name: t.name, items: list.map(({ via, ...x }) => x) });
   }
   await mkdir(new URL("data/", ROOT), { recursive: true });
