@@ -8,8 +8,8 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 const ROOT = new URL("..", import.meta.url);
 const MAX_PER_TOPIC = 40;
 const MAX_AGE_DAYS = 7;
-const UA =
-  "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36";
+// Un navigateur mobile reçoit une page HTML au lieu du flux RSS : on se présente comme un robot.
+const UA = "Mozilla/5.0 (compatible; MyNewsBot/1.0; +https://github.com)";
 
 // ---------- utilitaires ----------
 const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -94,6 +94,7 @@ async function fetchBing(t) {
   u.searchParams.set("setlang", t.lang || "fr");
   u.searchParams.set("mkt", mkt);
   u.searchParams.set("cc", t.country || "FR");
+  u.searchParams.set("count", "50");
   const r = await fetch(u, { headers: { "User-Agent": UA, "Accept-Language": mkt } });
   if (!r.ok) throw new Error("Bing " + r.status);
   const txt = await r.text();
