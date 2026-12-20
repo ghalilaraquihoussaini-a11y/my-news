@@ -119,6 +119,7 @@ export function parseGoogle(xml) {
     return {
       title,
       url: decode(tag(it, "link")),
+      g: decode(tag(it, "link")),
       source: source || hostOf(srcUrl),
       domain: hostOf(srcUrl),
       image: "",
@@ -164,6 +165,65 @@ export function merge(lists, t, now = Date.now(), maxAge = MAX_AGE_DAYS) {
   return [...seen.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, MAX_PER_TOPIC);
 }
 
+// ---------- Photos pour les articles Google News ----------
+// Google News ne fournit pas de photo : on cherche le même titre dans Bing News,
+// qui en fournit une. Les résultats sont gardés d'un passage à l'autre (cache).
+const words = (t) => new Set(normText(t).split(" ").filter((w) => w.length > 2));
+function similar(a, b) {
+  const A = words(a), B = words(b);
+  if (!A.size || !B.size) return 0;
+  let n = 0; for (const w of A) if (B.has(w)) n++;
+  return n / Math.min(A.size, B.size);
+}
+async function findOnBing(it, lang) {
+  const u = new URL("https://www.bing.com/news/search");
+  u.searchParams.set("q", it.title.slice(0, 120));
+  u.searchParams.set("format", "rss");
+  u.searchParams.set("setlang", lang || "fr");
+  const c = new AbortController(); const tm = setTimeout(() => c.abort(), 8000);
+  try {
+    const r = await fetch(u, { headers: { "User-Agent": UA }, signal: c.signal });
+    if (!r.ok) return null;
+    const best = parseBing(await r.text()).filter((b) => b.image).map((b) => [similar(it.title, b.title), b]).sort((a, b) => b[0] - a[0])[0];
+    return best && best[0] >= 0.6 ? best[1] : null;
+  } finally { clearTimeout(tm); }
+}
+async function loadCache() {
+  const repo = process.env.GITHUB_REPOSITORY;
+  const m = new Map();
+  if (!repo) return m;
+  try {
+    const r = await fetch(`https://raw.githubusercontent.com/${repo}/data/news.json?t=${Date.now()}`);
+    for (const t of (await r.json()).topics) for (const it of t.items) if (it.g) m.set(it.g, { image: it.image || "", url: it.url, domain: it.domain });
+  } catch {}
+  return m;
+}
+async function addPhotos(topics, langOf, cache, maxNew = 160, budgetMs = 150000) {
+  const start = Date.now();
+  const apply = (it, c) => { if (c.image) { it.image = c.image; it.url = c.url || it.url; it.domain = c.domain || it.domain; } };
+  const todo = new Map();
+  for (const t of topics) for (const it of t.items) {
+    if (!it.g || it.image) continue;
+    const c = cache.get(it.g);
+    if (c) apply(it, c); else if (!todo.has(it.g)) todo.set(it.g, { it, lang: langOf[t.id] });
+  }
+  const queue = [...todo.values()].slice(0, maxNew);
+  let found = 0, done = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (queue.length && Date.now() - start < budgetMs) {
+      const { it, lang } = queue.shift();
+      let hit = null;
+      try { hit = await findOnBing(it, lang); } catch {}
+      done++;
+      const c = hit ? { image: hit.image, url: hit.url, domain: hit.domain } : { image: "", url: it.url, domain: it.domain };
+      if (hit) found++;
+      cache.set(it.g, c);
+    }
+  }));
+  for (const t of topics) for (const it of t.items) if (it.g && !it.image && cache.has(it.g)) apply(it, cache.get(it.g));
+  console.log(`Photos ajoutées : ${found} trouvées sur ${done} recherches (${todo.size} articles nouveaux)`);
+}
+
 async function main() {
   const cfg = JSON.parse(await readFile(new URL("topics.json", ROOT), "utf8"));
   const out = { updated: new Date().toISOString(), topics: [] };
@@ -177,6 +237,7 @@ async function main() {
     console.log(`[${t.name}] ${list.length} articles (Bing ${n[0]}, Google ${n[1]}, photos ${list.filter((x) => x.image).length})`);
     out.topics.push({ id: t.id, name: t.name, items: list.map(({ via, ...x }) => x) });
   }
+  await addPhotos(out.topics, Object.fromEntries(cfg.topics.map((t) => [t.id, t.lang])), await loadCache());
   await mkdir(new URL("data/", ROOT), { recursive: true });
   await writeFile(new URL("data/news.json", ROOT), JSON.stringify(out));
 }
