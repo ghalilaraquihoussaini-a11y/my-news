@@ -144,7 +144,9 @@ export function merge(lists, t, now = Date.now()) {
   const seen = new Map();
   const exc = t.exclude || [];
   const inc = t.include || [];
+  const must = (t.must || []).map(normTitle).filter(Boolean); // mots obligatoires dans le titre ou le résumé
   for (const it of lists.flat()) {
+    if (must.length && !must.some((w) => normTitle(it.title + " " + it.desc).includes(w))) continue;
     if (!it.title || !it.url || isNaN(Date.parse(it.date))) continue;
     if (now - Date.parse(it.date) > MAX_AGE_DAYS * 864e5) continue;
     if (it.domain && exc.some((s) => siteMatches(it.domain, s))) continue;
