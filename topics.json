@@ -12,7 +12,7 @@
     {
       "id": "saint-michel",
       "name": "Saint-Michel",
-      "query": "\"biscuiterie Saint-Michel\" OR \"St Michel biscuits\" OR \"groupe St Michel\"",
+      "query": "Saint-Michel biscuiterie",
       "lang": "fr",
       "country": "FR",
       "include": [],
