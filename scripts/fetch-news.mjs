@@ -207,7 +207,7 @@ async function addPhotos(topics, langOf, cache, maxNew = 160, budgetMs = 150000)
     const c = cache.get(it.g);
     if (c) apply(it, c); else if (!todo.has(it.g)) todo.set(it.g, { it, lang: langOf[t.id] });
   }
-  const queue = [...todo.values()].slice(0, maxNew);
+  const queue = [...todo.values()].sort((a, b) => b.it.date.localeCompare(a.it.date)).slice(0, maxNew); // les plus récents d'abord
   let found = 0, done = 0;
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (queue.length && Date.now() - start < budgetMs) {
